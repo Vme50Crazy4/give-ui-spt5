@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Give UI - SPT 5</title>
+    <link rel="stylesheet" href="app.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1>GIVE UI</h1>
+        <span id="version">connecting…</span>
+      </div>
+
+      <div class="field">
+        <label for="profile">档案</label>
+        <select id="profile"></select>
+      </div>
+
+      <div class="field">
+        <label for="lang">语言</label>
+        <select id="lang"></select>
+      </div>
+
+      <div class="spacer"></div>
+
+      <button id="refresh" class="ghost" title="重新读取档案与仓库数据">刷新</button>
+    </header>
+
+    <nav class="tabs" id="tabs"></nav>
+
+    <main id="view">
+      <div class="empty">正在连接本地服务器…</div>
+    </main>
+
+    <div class="logbar">
+      <div class="head">
+        <span>操作记录</span>
+        <span>所有操作都会转成游戏内的 spt 聊天命令</span>
+      </div>
+      <div id="log"></div>
+    </div>
+
+    <div id="toasts"></div>
+  </body>
+</html>
