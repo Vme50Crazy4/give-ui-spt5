@@ -392,12 +392,25 @@
     const root = make(state.lang && state.lang !== 'ch' ? 'All items' : '全部物品');
     const known = new Map([['', root]]);
 
+    // 先按 path 下标把物品归堆，再按 paths 的顺序建树：
+    // categories.json 里 paths 的先后就是分类的显示顺序（同功能条目相邻）。
+    const byPath = new Map();
+
     for (const [tpl, index] of Object.entries(data.items)) {
+      if (!byPath.has(index)) byPath.set(index, []);
+
+      byPath.get(index).push(tpl);
+    }
+
+    const order = Array.from(byPath.keys()).sort((a, b) => a - b);
+
+    for (const index of order) {
       const path = data.paths[index] || [];
+      const tpls = byPath.get(index) || [];
       let node = root;
       let key = '';
 
-      node.items.add(tpl);
+      for (const tpl of tpls) root.items.add(tpl);
 
       for (const id of path) {
         const name = names[id] || id;
@@ -412,17 +425,26 @@
           node.children.push(child);
         }
 
-        child.items.add(tpl);
+        for (const tpl of tpls) child.items.add(tpl);
         node = child;
       }
     }
 
-    const sort = (node) => {
-      node.children.sort((a, b) => b.items.size - a.items.size || a.name.localeCompare(b.name, 'zh-CN'));
-      node.children.forEach(sort);
+    // 顺序完全由 categories.json 的 paths 决定：生成器已把同功能的条目排在一起
+    //（瞄具一组、枪口一组…），这里不再按件数重排，只在件数变化时保持原序。
+    const TOP_ORDER = [
+      '武器', '武器配件', '装备', '装备配件', '弹药', '容器',
+      '食物和饮料', '药品', '钥匙', '通行证文件', '其他',
+      'Weapon', 'Weapons', 'Weapon mod', 'Weapon mods', 'Equipment', 'Equipment mods',
+      'Ammo', 'Containers', 'Food and drink', 'Meds', 'Key', 'Keys', 'Passes', 'Battle pass docs', 'Other',
+    ];
+    const topWeight = (name) => {
+      const i = TOP_ORDER.indexOf(name);
+      return i < 0 ? TOP_ORDER.length : i;
     };
 
-    sort(root);
+    root.children.sort((a, b) => topWeight(a.name) - topWeight(b.name));
+
     return root;
   }
 
@@ -708,7 +730,7 @@
     const hasKids = node.children.length > 0;
     const open = state.catOpen.has(path);
     const active = state.catSel === node;
-    const twist = el('span', { class: 'tw' }, hasKids ? (open ? '▾' : '▸') : '');
+    const twist = el('span', { class: 'tw' }, hasKids ? (open ? '▼' : '▶') : '');
 
     const row = el(
       'div',

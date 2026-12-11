@@ -198,10 +198,11 @@ main {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 6px;
+  padding: 4px 6px;
   border-radius: 4px;
   cursor: pointer;
-  line-height: 1.6;
+  line-height: 1.7;
+  font-size: 14px;
   user-select: none;
 }
 
@@ -209,10 +210,11 @@ main {
 .catrow.active { background: #2b3644; color: var(--gold); }
 .catrow.root { color: var(--gold); font-weight: 600; }
 .catrow .tw {
-  width: 12px;
+  width: 20px;
   flex: none;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 15px;
+  line-height: 1;
   text-align: center;
 }
 .catrow .nm {
@@ -222,12 +224,12 @@ main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.catrow .ct { flex: none; color: var(--muted); font-size: 11px; }
+.catrow .ct { flex: none; color: var(--muted); font-size: 12px; }
 .catrow.active .ct { color: var(--gold-soft); }
 .catrow.d0 { padding-left: 6px; }
 .catrow.d1 { padding-left: 6px; }
-.catrow.d2 { padding-left: 20px; }
-.catrow.d3 { padding-left: 34px; }
+.catrow.d2 { padding-left: 24px; }
+.catrow.d3 { padding-left: 40px; }
 
 .crumb { color: var(--muted); font-size: 12px; }
 
