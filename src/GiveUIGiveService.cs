@@ -27,6 +27,11 @@ public class GiveUIGiveService(
 {
     private const string MailTitle = "Give UI";
 
+    /// <summary>Root template used by the game for a saved equipment build (a virtual
+    /// "equipment" container that holds the slots: headwear, armor, rig, backpack, weapons).
+    /// It cannot exist in a stash, so it is swapped for its children before mailing.</summary>
+    private const string EquipmentContainerTpl = "55d7217a4bdc2d86028b456d";
+
     /// <summary>
     /// Gives a preset by id. The id can be a global item preset (weapons / equipment
     /// shipped with the game) or one of the builds the player saved themselves.
@@ -79,14 +84,15 @@ public class GiveUIGiveService(
                 sessionId,
                 pmcData,
                 equipmentBuild.Items,
-                $"equipment build '{equipmentBuild.Name}'"
+                $"equipment build '{equipmentBuild.Name}'",
+                promoteEquipmentRoot: true
             );
         }
 
         return $"Preset {presetId} not found";
     }
 
-    private string SendItemsToPlayer(MongoId sessionId, PmcData pmcData, List<Item> source, string label)
+    private string SendItemsToPlayer(MongoId sessionId, PmcData pmcData, List<Item> source, string label, bool promoteEquipmentRoot = false)
     {
         var cloned = cloner.Clone(source);
 
@@ -102,13 +108,64 @@ public class GiveUIGiveService(
             return "Failed to build items";
         }
 
-        // detach the root from the (non existent) container
-        items[0].ParentId = null;
+        if (promoteEquipmentRoot)
+        {
+            // an equipment build is rooted on the virtual "equipment" container; drop it and
+            // let every slot item (weapon, armor, rig, helmet, backpack ...) be its own root
+            var container = items.FirstOrDefault(item =>
+                string.Equals(item.Template.ToString(), EquipmentContainerTpl, StringComparison.OrdinalIgnoreCase)
+            );
+
+            if (container is not null)
+            {
+                foreach (var child in items.Where(item => item.ParentId is { } parent && parent == container.Id).ToList())
+                {
+                    child.ParentId = null;
+                    child.SlotId = null;
+                }
+
+                items.Remove(container);
+            }
+        }
+
+        // anything still pointing at a parent that is not part of the set becomes a root
+        var ids = items.Select(item => item.Id).ToHashSet();
+
+        foreach (var item in items)
+        {
+            if (item.ParentId is { } parentId && !ids.Contains(parentId))
+            {
+                item.ParentId = null;
+                item.SlotId = null;
+            }
+        }
+
+        FillDurability(items);
 
         mailSendService.SendSystemMessageToPlayer(sessionId, MailTitle, items, null, null);
         logger.Info($"[GiveUI] gave {label} ({items.Count} items) to {sessionId}");
 
         return $"Gave {label} ({items.Count} items)";
+    }
+
+    /// <summary>
+    /// Builds are saved with whatever wear the item had when the player saved them, so a
+    /// preset handed out "fresh" used to arrive at 40% and jam after two mags. Top every
+    /// repairable item (weapons, armour, plates, helmets) back up to its maximum.
+    /// </summary>
+    private static void FillDurability(List<Item> items)
+    {
+        foreach (var item in items)
+        {
+            var repairable = item.Upd?.Repairable;
+
+            if (repairable?.MaxDurability is not { } max || max <= 0)
+            {
+                continue;
+            }
+
+            repairable.Durability = max;
+        }
     }
 
     public string GiveCopyOfProfileItem(MongoId sessionId, string itemId)

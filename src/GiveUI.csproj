@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>GiveUI</AssemblyName>
     <RootNamespace>GiveUI</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.1</Version>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
@@ -15,7 +15,7 @@
     <Deterministic>true</Deterministic>
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
     <NoWarn>$(NoWarn);CS0436;NU1701;CS9113;CS1591;CS8618;CS8625;CS8619</NoWarn>
-    <SptRuntime Condition="'$(SptRuntime)' == ''">E:\EFT5 1010\SPT_Runtime</SptRuntime>
+    <SptRuntime Condition="'$(SptRuntime)' == ''">H:\SPT-EFT-bilibili habi-5.0-BEM-261202\SPT_Runtime</SptRuntime>
   </PropertyGroup>
 
   <ItemGroup>
