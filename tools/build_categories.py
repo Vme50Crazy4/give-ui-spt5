@@ -349,6 +349,7 @@ def leaf_label(chain_ids):
 
 # 手雷的破片实体模板（不是能投出去的手雷本体），按用户要求隐藏
 HIDE_ITEMS = {
+    "69dd0de23dfe95d9e70b5ebb",   # TarCoin（Expansions Hub 余额，改由档案页 TarCoin 面板管理，不在物品栏发放）
     "63b35f281745dd52341e5da7",   # F1 Shrapnel
     "67654a6759116d347b0bfb86",   # V40 破片
     "5996f6cb86f774678763a6ca",   # RGD-5破片手榴弹
