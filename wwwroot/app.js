@@ -17,6 +17,7 @@
     command: '/launcher/give-ui/api/command',
     givePreset: '/launcher/give-ui/api/give-preset',
     giveStashItem: '/launcher/give-ui/api/give-profile-item',
+    tarcoin: '/launcher/give-ui/api/tarcoin',
   };
 
   // SPT zlib-compresses every response unless the client opts out with this header.
@@ -276,6 +277,33 @@
       }
     } catch (error) {
       fail(`复制失败 ${name}`, error);
+    }
+  }
+
+  async function changeTarcoin(action, amount, label) {
+    if (!state.sessionId) return;
+
+    const value = Math.trunc(Number(amount));
+
+    if (!Number.isFinite(value) || value < 0) {
+      toast('请输入有效的数量', 'bad');
+      return;
+    }
+
+    try {
+      const result = await post(API.tarcoin, { sessionId: state.sessionId, action, amount: value });
+
+      if (result.ok) {
+        if (state.profile) state.profile.tarcoins = result.balance;
+        log(`塔科夫币 ${label || action} ${fmt(value)} → 余额 ${fmt(result.balance)}`, 'ok');
+        toast(`塔科夫币余额：${fmt(result.balance)}`, 'ok');
+        render();
+      } else {
+        log(`塔科夫币修改失败: ${result.message}`, 'bad');
+        toast(result.message || '塔科夫币修改失败', 'bad');
+      }
+    } catch (error) {
+      fail('塔科夫币修改失败', error);
     }
   }
 
@@ -1265,6 +1293,12 @@
           el('div', { class: 'label' }, '经验'),
           el('div', { class: 'value' }, fmt(profile.experience)),
         ),
+        el(
+          'div',
+          { class: 'stat' },
+          el('div', { class: 'label' }, '塔科夫币（TarCoin）'),
+          el('div', { class: 'value' }, fmt(profile.tarcoins || 0)),
+        ),
         el('div', { class: 'stat' }, el('div', { class: 'label' }, '会话 ID'), el('div', { class: 'value', style: 'font-size:12px' }, profile.id)),
       ),
     );
@@ -1298,6 +1332,47 @@
               ),
             )
           : el('div', { class: 'hint' }, '没有保存的武器预设'),
+      ),
+    );
+
+    const tarcoinInput = el('input', {
+      type: 'number',
+      min: '0',
+      max: '99999999',
+      step: '1',
+      class: 'mini',
+      placeholder: '数量',
+      value: '1000',
+      style: 'width:120px',
+    });
+
+    view.append(
+      el(
+        'div',
+        { class: 'panel' },
+        el('h3', null, '塔科夫币（TarCoin）'),
+        el(
+          'div',
+          { class: 'row' },
+          el('span', { class: 'hint' }, '当前余额'),
+          el('strong', { id: 'tarcoin-balance', style: 'font-size:20px;color:#fff' }, fmt(profile.tarcoins || 0)),
+          ...[1000, 10000, 100000, 500000].map((n) =>
+            el('button', { class: 'primary', onclick: () => changeTarcoin('add', n, '增加') }, `+${fmt(n)}`),
+          ),
+        ),
+        el(
+          'div',
+          { class: 'row' },
+          tarcoinInput,
+          el('button', { class: 'primary', onclick: () => changeTarcoin('add', tarcoinInput.value, '增加') }, '增加'),
+          el('button', { onclick: () => changeTarcoin('sub', tarcoinInput.value, '扣除') }, '扣除'),
+          el('button', { onclick: () => changeTarcoin('set', tarcoinInput.value, '设为') }, '设为该余额'),
+        ),
+        el(
+          'div',
+          { class: 'hint', style: 'margin-top:8px' },
+          '这是 Expansions Hub 里的账号余额（不是仓库里的 TarCoin 物品）。修改后立即写入存档，并通过游戏内通知刷新显示；游戏里已打开商店页面时余额会跟着变。',
+        ),
       ),
     );
 

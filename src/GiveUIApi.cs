@@ -7,9 +7,11 @@ using SPTarkov.Server.Core.Helpers.Dialogue;
 using SPTarkov.Server.Core.Helpers.Dialogue.Commando.SptCommands;
 using SPTarkov.Server.Core.Models.Eft.Dialog;
 using SPTarkov.Server.Core.Models.Eft.Profile;
+using SPTarkov.Server.Core.Models.Eft.Ws;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Tables;
 using SPTarkov.Server.Core.Models.Utils;
+using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Services.Commerce;
 using SPTarkov.Server.Core.Services.Locales;
 using SPTarkov.Server.Core.Servers;
@@ -36,6 +38,12 @@ public class GiveUIRequest : IRequestData
 
     [JsonPropertyName("presetId")]
     public string? PresetId { get; set; }
+
+    [JsonPropertyName("action")]
+    public string? Action { get; set; }
+
+    [JsonPropertyName("amount")]
+    public long? Amount { get; set; }
 }
 
 /// <summary>
@@ -52,6 +60,8 @@ public class GiveUIApi(
     SaveServer saveServer,
     Watermark watermark,
     GiftService giftService,
+    TarcoinStoreService tarcoinStoreService,
+    NotificationSendHelper notificationSendHelper,
     CommandoDialogChatBot commandoChatBot,
     SptDialogueChatBot sptChatBot,
     LocaleService localeService,
@@ -247,6 +257,7 @@ public class GiveUIApi(
                 traders,
                 stashItems,
                 stashRows = profile.PurchasedShopStashRows ?? 0,
+                tarcoins = pmcData.TarCoinBalance ?? 0,
                 weaponBuilds,
                 equipmentBuilds,
                 mail = GetRecentMail(profile),
@@ -331,6 +342,109 @@ public class GiveUIApi(
             logger.Error($"[GiveUI] give profile item failed: {exception}");
             return Error(exception.Message);
         }
+    }
+
+    /// <summary>
+    ///     Upper bound for the balance, keeps it well inside the int range accepted by the client.
+    /// </summary>
+    private const long MaxTarcoinBalance = 99_999_999;
+
+    /// <summary>
+    ///     Change the account TarCoin balance (Expansions Hub), not the TarCoin inventory item.
+    ///     action: add / sub / set. The profile is saved immediately and the game client is notified
+    ///     through the same WebSocket events SPT uses for its own TarCoin shop.
+    /// </summary>
+    public async Task<string> ChangeTarcoin(GiveUIRequest request)
+    {
+        var sessionIdText = request.SessionId ?? string.Empty;
+
+        if (!MongoId.IsValidMongoId(sessionIdText))
+        {
+            return Error("invalid session id");
+        }
+
+        var sessionId = new MongoId(sessionIdText);
+        var pmcData = saveServer.GetProfile(sessionId)?.CharacterData?.PmcData;
+
+        if (pmcData is null)
+        {
+            return Error("profile not found");
+        }
+
+        var action = (request.Action ?? "add").Trim().ToLowerInvariant();
+
+        if (action is not ("add" or "sub" or "set"))
+        {
+            return Error("unknown action");
+        }
+
+        var amount = request.Amount ?? 0;
+
+        if ((action is "add" or "sub") && amount <= 0)
+        {
+            return Error("amount must be greater than 0");
+        }
+
+        if (action == "set" && amount < 0)
+        {
+            return Error("amount cannot be negative");
+        }
+
+        var current = tarcoinStoreService.GetBalance(sessionId);
+        var target = action switch
+        {
+            "add" => (long)current + amount,
+            "sub" => (long)current - amount,
+            _ => amount,
+        };
+
+        if (target < 0)
+        {
+            return Error("insufficient balance");
+        }
+
+        if (target > MaxTarcoinBalance)
+        {
+            return Error($"balance cannot exceed {MaxTarcoinBalance}");
+        }
+
+        var delta = target - current;
+        var balance = (int)target;
+
+        if (delta > 0)
+        {
+            // CreditAsync adds to the live profile and pushes both "increased" and "balance" events.
+            await tarcoinStoreService.CreditAsync(sessionId, (int)delta);
+        }
+        else if (delta < 0)
+        {
+            pmcData.TarCoinBalance = balance;
+            await notificationSendHelper.SendMessageAsync(
+                sessionId,
+                new WsExpansionsBalance
+                {
+                    EventType = NotificationEventType.UpdateAccountTarcoinBalance,
+                    EventIdentifier = new MongoId(),
+                    Balance = balance,
+                }
+            );
+        }
+
+        if (delta != 0)
+        {
+            await saveServer.SaveProfileAsync(sessionId);
+            logger.Info($"[GiveUI] tarcoin {action} {amount}: {current} -> {balance} ({sessionIdText})");
+        }
+
+        return jsonUtil.Serialize(
+            new
+            {
+                ok = true,
+                balance = tarcoinStoreService.GetBalance(sessionId),
+                message = $"TarCoin {current} -> {target}",
+            },
+            false
+        );
     }
 
     private string Error(string message) => jsonUtil.Serialize(new { ok = false, message }, false);

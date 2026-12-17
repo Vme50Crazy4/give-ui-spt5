@@ -89,6 +89,10 @@ public class GiveUIDynamicRouter(GiveUIApi api, JsonUtil jsonUtil)
                 (url, info, sessionId, output, token) =>
                     new ValueTask<string>(api.GiveProfileItem(info))
             ),
+            new RouteAction<GiveUIRequest>(
+                "/launcher/give-ui/api/tarcoin",
+                (url, info, sessionId, output, token) => new ValueTask<string>(api.ChangeTarcoin(info))
+            ),
         ];
     }
 }
