@@ -60,12 +60,12 @@ N_VISORS = "5448e5724bdc2ddf718b4568"
 N_BACKPACK = "5448e53e4bdc2d60728b4567"
 N_ARMBAND = "5b3f15d486f77432d0509248"
 
-# 物品级覆盖（据用户导出的问题清单人工指定，优先级最高）
+# 物品级覆盖（优先级最高）。归类默认跟游戏数据库 _parent，只有手册与 _parent 不一致时在这里按手册纠正。
 ITEM_OVERRIDE = {
-    "645e0c6b3b381ede770e1cc9": ["武器", "突击步枪"],   # VSK-94：游戏里就是突击步枪
-    "68aee763130c00663d08aea8": ["武器", "精确射手步枪"],  # TKPD：本来就是精确射手步枪
-    "5f2a9575926fd9352339381f": ["武器", "突击卡宾枪"],   # Kel-Tec RFB：游戏里归突击卡宾枪
-    "6871284e9a353bb50606f3ed": ["武器", "突击卡宾枪"],  # AS "Val" MOD.4：游戏里归突击卡宾枪
+    "5f2a9575926fd9352339381f": ["武器", "突击卡宾枪"],   # Kel-Tec RFB：数据库 _parent 是精确射手步枪，游戏手册归突击卡宾枪
+    # VSK-94：不覆盖 → _parent 精确射手步枪（与手册一致）
+    # TKPD：不覆盖 → _parent 精确射手步枪（与手册一致）
+    # AS "Val" MOD.4：不覆盖 → _parent 突击步枪（与手册、AS VAL 一致）
 }
 
 
@@ -546,6 +546,9 @@ if NONZH:
         "装备": display_name(N_EQUIP) or "Equipment",
         "装备配件": "Equipment mods",
         "其他": "Other",
+        "突击步枪": "Assault rifle",
+        "精确射手步枪": "Marksman rifle",
+        "突击卡宾枪": "Assault carbine",
         "头盔": display_name(N_HELMET) or "Helmets",
         "帽子": display_name(N_HAT) or "Hats",
         "护甲": display_name(N_ARMOR) or "Armor vests",
